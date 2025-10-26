@@ -1,0 +1,39 @@
+groups:
+  - name: redis_streams
+    interval: 30s
+    rules:
+      - alert: HighConsumerLag
+        expr: redis_stream_consumer_lag > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High consumer lag detected"
+          description: "Consumer lag is {{ $value }} messages"
+
+      - alert: DLQGrowing
+        expr: rate(redis_stream_dlq_messages[5m]) > 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DLQ is growing rapidly"
+          description: "DLQ receiving {{ $value }} messages/sec"
+
+      - alert: HighErrorRate
+        expr: rate(stream_messages_failed[5m]) / rate(stream_messages_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High message processing error rate"
+          description: "Error rate is {{ $value | humanizePercentage }}"
+
+      - alert: ConsumerNotProcessing
+        expr: rate(stream_messages_processed[5m]) == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Consumer appears to be stuck"
+          description: "No messages processed in last 10 minutes"
